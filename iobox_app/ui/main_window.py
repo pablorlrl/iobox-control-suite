@@ -46,7 +46,7 @@ class IoBoxMainWindow(QMainWindow):
         self._last_ports_signature: list[tuple[str, str]] = []
         self._current_ports: list[PortInfo] = []
 
-        self.setWindowTitle(f"IoBox Control Suite v{__version__}")
+        self.setWindowTitle("IoBox Control Suite")
         icon_path = get_resource_path("res/icon.png")
         if icon_path.exists():
             self.setWindowIcon(QIcon(str(icon_path)))
@@ -128,9 +128,12 @@ class IoBoxMainWindow(QMainWindow):
 
         main_layout.addWidget(splitter)
 
-        # Status bar
+        # Status bar: ports info on bottom-left, version on bottom-right
         self.status_label = QLabel("Ready")
-        self.statusBar().addPermanentWidget(self.status_label)
+        self.statusBar().addWidget(self.status_label)
+        self.version_label = QLabel(f"v{__version__}")
+        self.version_label.setProperty("muted", True)
+        self.statusBar().addPermanentWidget(self.version_label)
 
         # Apply saved Basic / Advanced mode
         is_adv = self.config.ui_mode == "advanced"
