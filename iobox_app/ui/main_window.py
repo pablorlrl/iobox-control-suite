@@ -83,14 +83,21 @@ class IoBoxMainWindow(QMainWindow):
             dispatch_command=self.dispatch_command,
         )
 
-        self.tabs.addTab(self.manual_tab, "Manual Control")
-        self.tabs.addTab(self.automation_tab, "Sequence Automation")
+        self.tabs.addTab(self.manual_tab, "Relay Control")
+        self.automation_tab_idx = self.tabs.addTab(self.automation_tab, "Sequence Automation")
         self.tabs.addTab(self.scheduler_tab, "Time Scheduler")
         self.tabs.addTab(self.settings_tab, "Settings")
 
+        # Basic / Advanced Mode toggle in top-right corner of the tab bar
+        self.mode_toggle_btn = QPushButton()
+        self.mode_toggle_btn.setCheckable(True)
+        self.mode_toggle_btn.setToolTip("Switch between Basic (relay operation) and Advanced (full protocol & scripting)")
+        self.mode_toggle_btn.toggled.connect(self._on_mode_toggled)
+        self.tabs.setCornerWidget(self.mode_toggle_btn, Qt.Corner.TopRightCorner)
+
         # -------- Shared Log Console --------
-        log_panel = QWidget()
-        log_layout = QVBoxLayout(log_panel)
+        self.log_panel = QWidget()
+        log_layout = QVBoxLayout(self.log_panel)
         log_layout.setContentsMargins(0, 4, 0, 0)
 
         log_header = QHBoxLayout()
@@ -114,7 +121,7 @@ class IoBoxMainWindow(QMainWindow):
         log_layout.addWidget(self.log_view)
 
         splitter.addWidget(self.tabs)
-        splitter.addWidget(log_panel)
+        splitter.addWidget(self.log_panel)
         splitter.setStretchFactor(0, 3)
         splitter.setStretchFactor(1, 1)
         splitter.setSizes([470, 170])
@@ -124,6 +131,13 @@ class IoBoxMainWindow(QMainWindow):
         # Status bar
         self.status_label = QLabel("Ready")
         self.statusBar().addPermanentWidget(self.status_label)
+
+        # Apply saved Basic / Advanced mode
+        is_adv = self.config.ui_mode == "advanced"
+        self.mode_toggle_btn.blockSignals(True)
+        self.mode_toggle_btn.setChecked(is_adv)
+        self.mode_toggle_btn.blockSignals(False)
+        self.apply_ui_mode(is_adv)
 
         # Smart COM port refresh timer (only updates UI when port list changes)
         self.port_timer = QTimer(self)
@@ -169,6 +183,29 @@ class IoBoxMainWindow(QMainWindow):
         if worker in self._active_workers:
             self._active_workers.remove(worker)
         worker.deleteLater()
+
+    def _on_mode_toggled(self, checked: bool) -> None:
+        self.config.ui_mode = "advanced" if checked else "basic"
+        self.config.save()
+        self.apply_ui_mode(checked)
+
+    def apply_ui_mode(self, is_advanced: bool) -> None:
+        """Toggle between Basic (clean relay operation) and Advanced (full protocol/automation)."""
+        self.mode_toggle_btn.setText("Mode: Advanced" if is_advanced else "Mode: Basic")
+        self.mode_toggle_btn.setProperty("accent", "primary" if is_advanced else "")
+        self.mode_toggle_btn.style().unpolish(self.mode_toggle_btn)
+        self.mode_toggle_btn.style().polish(self.mode_toggle_btn)
+
+        # Show/hide Sequence Automation tab; if currently on it when leaving Advanced, switch to tab 0
+        if not is_advanced and self.tabs.currentIndex() == self.automation_tab_idx:
+            self.tabs.setCurrentIndex(0)
+        self.tabs.setTabVisible(self.automation_tab_idx, is_advanced)
+        self.tabs.setTabText(0, "Manual Control" if is_advanced else "Relay Control")
+
+        self.manual_tab.set_advanced_mode(is_advanced)
+        self.scheduler_tab.set_advanced_mode(is_advanced)
+        self.settings_tab.set_advanced_mode(is_advanced)
+        self.log_panel.setVisible(is_advanced)
 
     def _on_settings_changed(self) -> None:
         apply_theme(self.app, self.config.theme)

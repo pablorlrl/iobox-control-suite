@@ -210,6 +210,27 @@ class TestUISmoke(unittest.TestCase):
             cfg = ConfigManager(Path(tmp) / "ui_cfg.json")
             win = IoBoxMainWindow(app, config=cfg)
             self.assertEqual(win.tabs.count(), 4)
+            # Defaults to Basic mode
+            self.assertEqual(cfg.ui_mode, "basic")
+            self.assertFalse(win.tabs.isTabVisible(win.automation_tab_idx))
+            self.assertTrue(win.log_panel.isHidden())
+            self.assertTrue(win.manual_tab.advanced_panel.isHidden())
+            self.assertFalse(win.manual_tab.quick_group.isHidden())
+
+            # Toggle to Advanced mode
+            win.mode_toggle_btn.setChecked(True)
+            self.assertEqual(cfg.ui_mode, "advanced")
+            self.assertTrue(win.tabs.isTabVisible(win.automation_tab_idx))
+            self.assertFalse(win.log_panel.isHidden())
+            self.assertFalse(win.manual_tab.advanced_panel.isHidden())
+            self.assertTrue(win.manual_tab.quick_group.isHidden())
+
+            # Switch back to Basic mode
+            win.mode_toggle_btn.setChecked(False)
+            self.assertEqual(cfg.ui_mode, "basic")
+            self.assertFalse(win.tabs.isTabVisible(win.automation_tab_idx))
+            self.assertTrue(win.log_panel.isHidden())
+
             # Switch themes live
             cfg.theme = "light"
             win._on_settings_changed()

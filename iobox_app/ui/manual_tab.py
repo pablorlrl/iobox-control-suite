@@ -1,4 +1,4 @@
-"""Manual Control tab: single command execution, context-aware inputs, and relay status grid."""
+"""Manual Control tab: Basic relay controls + toggleable Advanced Numato command console."""
 
 from __future__ import annotations
 
@@ -28,12 +28,13 @@ from ..protocol import (
     decode_hex_bitmask,
     expected_hex_width,
     format_channel_token,
+    normalize_channel,
 )
 from ..serial_manager import CommandResult, PortInfo
 
 
 class ManualControlTab(QWidget):
-    """Tab 1: Send individual Numato commands and inspect live relay states."""
+    """Tab 1: Basic relay switching + live grid, with toggleable Advanced command console."""
 
     def __init__(
         self,
@@ -47,18 +48,69 @@ class ManualControlTab(QWidget):
         self.log_callback = log_callback
         self._relay_buttons: list[QPushButton] = []
 
-        root = QHBoxLayout(self)
-        root.setSpacing(12)
+        outer = QVBoxLayout(self)
+        outer.setSpacing(10)
 
-        # -------- Left Column: Command Form --------
-        left_col = QVBoxLayout()
+        # -------- Top Shared Port Bar --------
+        port_bar = QHBoxLayout()
+        port_lbl = QLabel("Device / COM Port:")
+        port_lbl.setStyleSheet("font-weight: 600;")
+        self.port_combo = QComboBox()
+        self.port_combo.setMinimumWidth(260)
+        self.port_combo.currentIndexChanged.connect(self._update_field_hints)
 
-        cmd_group = QGroupBox("Send Command")
+        self.readall_btn = QPushButton("Read All Relays")
+        self.readall_btn.setProperty("accent", "primary")
+        self.readall_btn.clicked.connect(self.read_all_relays)
+
+        self.reset_btn = QPushButton("Reset All OFF")
+        self.reset_btn.setProperty("accent", "danger")
+        self.reset_btn.clicked.connect(self.reset_board)
+
+        port_bar.addWidget(port_lbl)
+        port_bar.addWidget(self.port_combo, 1)
+        port_bar.addWidget(self.readall_btn)
+        port_bar.addWidget(self.reset_btn)
+        outer.addLayout(port_bar)
+
+        # -------- Main Content Row --------
+        content_row = QHBoxLayout()
+        content_row.setSpacing(12)
+
+        # -------- Left Column: Quick Basic Controls + Advanced Command Panel --------
+        self.left_col = QVBoxLayout()
+
+        # Basic Quick Relay Switch (shown in Basic mode)
+        self.quick_group = QGroupBox("Quick Relay Control")
+        quick_layout = QHBoxLayout(self.quick_group)
+        quick_layout.addWidget(QLabel("Relay:"))
+        self.quick_channel_input = QLineEdit("0")
+        self.quick_channel_input.setMaximumWidth(90)
+        self.quick_channel_input.setPlaceholderText("0-9, A-V")
+
+        self.quick_on_btn = QPushButton("Turn ON")
+        self.quick_on_btn.setProperty("accent", "success")
+        self.quick_on_btn.clicked.connect(lambda: self._quick_relay(True))
+
+        self.quick_off_btn = QPushButton("Turn OFF")
+        self.quick_off_btn.setProperty("accent", "danger")
+        self.quick_off_btn.clicked.connect(lambda: self._quick_relay(False))
+
+        quick_layout.addWidget(self.quick_channel_input)
+        quick_layout.addWidget(self.quick_on_btn)
+        quick_layout.addWidget(self.quick_off_btn)
+        quick_layout.addStretch(1)
+        self.left_col.addWidget(self.quick_group)
+
+        # Advanced Command Console (hidden in Basic mode)
+        self.advanced_panel = QWidget()
+        adv_layout = QVBoxLayout(self.advanced_panel)
+        adv_layout.setContentsMargins(0, 0, 0, 0)
+        adv_layout.setSpacing(10)
+
+        cmd_group = QGroupBox("Advanced Command Console")
         form = QFormLayout(cmd_group)
         form.setLabelAlignment(Qt.AlignmentFlag.AlignRight)
-
-        self.port_combo = QComboBox()
-        self.port_combo.currentIndexChanged.connect(self._update_field_hints)
 
         self.op_combo = QComboBox()
         self.op_combo.addItems(OPERATIONS)
@@ -78,33 +130,19 @@ class ManualControlTab(QWidget):
         self.hint_label.setWordWrap(True)
         self.hint_label.setStyleSheet("color: #8b95a8; font-size: 12px;")
 
-        form.addRow("Serial Port:", self.port_combo)
         form.addRow("Operation:", self.op_combo)
         form.addRow("IO / Channel:", self.io_input)
         form.addRow("Device ID:", self.id_input)
         form.addRow("Hex Bitmask:", self.hex_input)
         form.addRow("", self.hint_label)
 
-        btn_row = QHBoxLayout()
         self.exec_btn = QPushButton("Execute Command")
         self.exec_btn.setProperty("accent", "primary")
         self.exec_btn.clicked.connect(self.execute_single)
 
-        self.readall_btn = QPushButton("Read All Relays")
-        self.readall_btn.clicked.connect(self.read_all_relays)
+        adv_layout.addWidget(cmd_group)
+        adv_layout.addWidget(self.exec_btn)
 
-        self.reset_btn = QPushButton("Reset All OFF")
-        self.reset_btn.setProperty("accent", "danger")
-        self.reset_btn.clicked.connect(self.reset_board)
-
-        btn_row.addWidget(self.exec_btn)
-        btn_row.addWidget(self.readall_btn)
-        btn_row.addWidget(self.reset_btn)
-
-        left_col.addWidget(cmd_group)
-        left_col.addLayout(btn_row)
-
-        # Command reference box
         ref_group = QGroupBox("Numato Lab Command Reference")
         ref_layout = QVBoxLayout(ref_group)
         ref_label = QLabel(
@@ -119,14 +157,16 @@ class ManualControlTab(QWidget):
         ref_label.setWordWrap(True)
         ref_label.setStyleSheet("font-family: Consolas, monospace; font-size: 12px;")
         ref_layout.addWidget(ref_label)
-        left_col.addWidget(ref_group)
-        left_col.addStretch(1)
+        adv_layout.addWidget(ref_group)
+
+        self.left_col.addWidget(self.advanced_panel)
+        self.left_col.addStretch(1)
 
         # -------- Right Column: Interactive Relay Status Grid --------
-        right_group = QGroupBox("Live Relay State Monitor (click Read All or toggle a channel)")
-        right_layout = QVBoxLayout(right_group)
+        self.right_group = QGroupBox("Live Relay Controls (click Read All or toggle any relay)")
+        right_layout = QVBoxLayout(self.right_group)
 
-        self.grid_info_label = QLabel("Click 'Read All Relays' to query the selected board.")
+        self.grid_info_label = QLabel("Click 'Read All Relays' to load and toggle relays on the selected board.")
         self.grid_info_label.setStyleSheet("color: #8b95a8; font-size: 12px;")
         right_layout.addWidget(self.grid_info_label)
 
@@ -138,10 +178,18 @@ class ManualControlTab(QWidget):
         scroll.setWidget(self.grid_container)
         right_layout.addWidget(scroll)
 
-        root.addLayout(left_col, 3)
-        root.addWidget(right_group, 2)
+        self.left_widget = QWidget()
+        self.left_widget.setLayout(self.left_col)
+
+        content_row.addWidget(self.left_widget, 3)
+        content_row.addWidget(self.right_group, 3)
+        outer.addLayout(content_row, 1)
 
         self._on_operation_changed(self.op_combo.currentText())
+
+    def set_advanced_mode(self, is_advanced: bool) -> None:
+        self.advanced_panel.setVisible(is_advanced)
+        self.quick_group.setVisible(not is_advanced)
 
     def selected_port(self) -> str:
         data = self.port_combo.currentData()
@@ -190,6 +238,19 @@ class ManualControlTab(QWidget):
         elif spec.arg_type == "id":
             hint += " — must be exactly 8 ASCII characters."
         self.hint_label.setText(hint)
+
+    def _quick_relay(self, turn_on: bool) -> None:
+        port = self.selected_port()
+        if not port:
+            QMessageBox.warning(self, "No Port Selected", "Please select a serial COM port first.")
+            return
+        try:
+            ch = normalize_channel(self.quick_channel_input.text())
+        except ValueError as exc:
+            QMessageBox.warning(self, "Invalid Channel", str(exc))
+            return
+        cmd = f"relay {'on' if turn_on else 'off'} {ch}"
+        self.dispatch_command(port, cmd, "Manual", None)
 
     def execute_single(self) -> None:
         port = self.selected_port()
@@ -248,7 +309,6 @@ class ManualControlTab(QWidget):
         self._render_relay_grid(result.port, states)
 
     def _render_relay_grid(self, port: str, states: list[bool]) -> None:
-        # Clear existing buttons
         while self.grid_layout.count():
             item = self.grid_layout.takeAt(0)
             w = item.widget()

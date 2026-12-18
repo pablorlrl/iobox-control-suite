@@ -10,6 +10,7 @@ from typing import Any
 
 DEFAULT_CONFIG: dict[str, Any] = {
     "theme": "dark",  # "dark", "light", "system"
+    "ui_mode": "basic",  # "basic" or "advanced"
     "serial": {
         "baudrate": 19200,
         "timeout": 1.0,
@@ -86,6 +87,15 @@ class ConfigManager:
     @theme.setter
     def theme(self, value: str) -> None:
         self.data["theme"] = value
+
+    @property
+    def ui_mode(self) -> str:
+        mode = str(self.data.get("ui_mode", "basic")).lower()
+        return mode if mode in ("basic", "advanced") else "basic"
+
+    @ui_mode.setter
+    def ui_mode(self, value: str) -> None:
+        self.data["ui_mode"] = "advanced" if str(value).lower() == "advanced" else "basic"
 
     @property
     def baudrate(self) -> int:

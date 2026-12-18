@@ -70,8 +70,8 @@ class SettingsTab(QWidget):
         app_form.addRow("Scheduler:", self.sync_startup_cb)
 
         # -------- Serial Settings --------
-        serial_group = QGroupBox("Serial Defaults (Numato USB CDC)")
-        ser_form = QFormLayout(serial_group)
+        self.serial_group = QGroupBox("Serial Defaults (Numato USB CDC)")
+        ser_form = QFormLayout(self.serial_group)
         ser_form.setLabelAlignment(Qt.AlignmentFlag.AlignRight)
 
         self.baud_combo = QComboBox()
@@ -102,7 +102,7 @@ class SettingsTab(QWidget):
         ser_form.addRow("", save_ser_btn)
 
         top_row.addWidget(app_group, 1)
-        top_row.addWidget(serial_group, 1)
+        top_row.addWidget(self.serial_group, 1)
         root.addLayout(top_row)
 
         # -------- Board Profiles --------
@@ -126,8 +126,8 @@ class SettingsTab(QWidget):
         self.device_id_input.setMaxLength(8)
         self.device_id_input.setPlaceholderText("8-char ID (optional)")
 
-        query_id_btn = QPushButton("Query ID")
-        query_id_btn.clicked.connect(self._query_board_id)
+        self.query_id_btn = QPushButton("Query ID")
+        self.query_id_btn.clicked.connect(self._query_board_id)
 
         save_prof_btn = QPushButton("Save Profile")
         save_prof_btn.setProperty("accent", "primary")
@@ -137,7 +137,7 @@ class SettingsTab(QWidget):
         add_row.addWidget(self.alias_input)
         add_row.addWidget(self.channels_combo)
         add_row.addWidget(self.device_id_input)
-        add_row.addWidget(query_id_btn)
+        add_row.addWidget(self.query_id_btn)
         add_row.addWidget(save_prof_btn)
         prof_layout.addLayout(add_row)
 
@@ -160,6 +160,12 @@ class SettingsTab(QWidget):
         root.addWidget(prof_group, 1)
 
         self._refresh_profiles_table()
+
+    def set_advanced_mode(self, is_advanced: bool) -> None:
+        self.serial_group.setVisible(is_advanced)
+        self.device_id_input.setVisible(is_advanced)
+        self.query_id_btn.setVisible(is_advanced)
+        self.profiles_table.setColumnHidden(3, not is_advanced)
 
     def update_ports(self, ports: list[PortInfo]) -> None:
         current = self.profile_port_combo.currentText()

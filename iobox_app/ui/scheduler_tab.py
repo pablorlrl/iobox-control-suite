@@ -60,23 +60,24 @@ class SchedulerTab(QWidget):
         editor_layout = QVBoxLayout(editor_group)
 
         row1 = QHBoxLayout()
-        form_left = QFormLayout()
+        self.form_left = QFormLayout()
         self.name_input = QLineEdit()
         self.name_input.setPlaceholderText("e.g. Lab Lights / Pump A")
 
         self.port_combo = QComboBox()
         self.port_combo.setEditable(True)
 
+        self.target_label = QLabel("Target:")
         self.target_combo = QComboBox()
         self.target_combo.addItems(["relay", "gpio"])
 
         self.channel_input = QLineEdit("0")
         self.channel_input.setPlaceholderText("0-9, A-V, or 00-63")
 
-        form_left.addRow("Rule Name:", self.name_input)
-        form_left.addRow("COM Port:", self.port_combo)
-        form_left.addRow("Target:", self.target_combo)
-        form_left.addRow("Channel:", self.channel_input)
+        self.form_left.addRow("Rule Name:", self.name_input)
+        self.form_left.addRow("COM Port:", self.port_combo)
+        self.form_left.addRow(self.target_label, self.target_combo)
+        self.form_left.addRow("Channel:", self.channel_input)
 
         form_right = QFormLayout()
         self.on_time_edit = QTimeEdit(QTime(8, 0, 0))
@@ -120,7 +121,7 @@ class SchedulerTab(QWidget):
         form_right.addRow("", presets_row)
         form_right.addRow("Options:", flags_row)
 
-        row1.addLayout(form_left, 2)
+        row1.addLayout(self.form_left, 2)
         row1.addLayout(form_right, 3)
         editor_layout.addLayout(row1)
 
@@ -195,6 +196,12 @@ class SchedulerTab(QWidget):
 
     def apply_settings(self) -> None:
         self.engine.global_sync_on_startup = self.config.sync_on_startup
+
+    def set_advanced_mode(self, is_advanced: bool) -> None:
+        self.target_label.setVisible(is_advanced)
+        self.target_combo.setVisible(is_advanced)
+        if not is_advanced:
+            self.target_combo.setCurrentText("relay")
 
     def selected_port(self) -> str:
         idx = self.port_combo.currentIndex()
