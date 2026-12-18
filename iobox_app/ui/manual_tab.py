@@ -128,7 +128,7 @@ class ManualControlTab(QWidget):
 
         self.hint_label = QLabel("")
         self.hint_label.setWordWrap(True)
-        self.hint_label.setStyleSheet("color: #8b95a8; font-size: 12px;")
+        self.hint_label.setProperty("muted", True)
 
         form.addRow("Operation:", self.op_combo)
         form.addRow("IO / Channel:", self.io_input)
@@ -155,7 +155,7 @@ class ManualControlTab(QWidget):
             "• adc read <ch>"
         )
         ref_label.setWordWrap(True)
-        ref_label.setStyleSheet("font-family: Consolas, monospace; font-size: 12px;")
+        ref_label.setProperty("mono", True)
         ref_layout.addWidget(ref_label)
         adv_layout.addWidget(ref_group)
 
@@ -167,7 +167,7 @@ class ManualControlTab(QWidget):
         right_layout = QVBoxLayout(self.right_group)
 
         self.grid_info_label = QLabel("Click 'Read All Relays' to load and toggle relays on the selected board.")
-        self.grid_info_label.setStyleSheet("color: #8b95a8; font-size: 12px;")
+        self.grid_info_label.setProperty("muted", True)
         right_layout.addWidget(self.grid_info_label)
 
         scroll = QScrollArea()

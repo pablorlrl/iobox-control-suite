@@ -231,11 +231,10 @@ class TestUISmoke(unittest.TestCase):
             self.assertFalse(win.tabs.isTabVisible(win.automation_tab_idx))
             self.assertTrue(win.log_panel.isHidden())
 
-            # Switch themes live
-            cfg.theme = "light"
-            win._on_settings_changed()
-            cfg.theme = "dark"
-            win._on_settings_changed()
+            # Switch all themes live (dark, light, nord, system)
+            for theme in ("light", "nord", "system", "dark"):
+                cfg.theme = theme
+                win._on_settings_changed()
             win.close()
 
 

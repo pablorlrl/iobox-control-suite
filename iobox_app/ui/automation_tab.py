@@ -130,7 +130,7 @@ class SequenceAutomationTab(QWidget):
         self.stop_btn.clicked.connect(self.stop_sequence)
 
         self.status_label = QLabel("Idle")
-        self.status_label.setStyleSheet("color: #8b95a8;")
+        self.status_label.setProperty("muted", True)
         run_row.addWidget(self.start_btn)
         run_row.addWidget(self.stop_btn)
         run_row.addStretch(1)

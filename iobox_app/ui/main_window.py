@@ -209,6 +209,10 @@ class IoBoxMainWindow(QMainWindow):
 
     def _on_settings_changed(self) -> None:
         apply_theme(self.app, self.config.theme)
+        # Re-polish buttons and labels so dynamic accent/muted properties update immediately
+        for widget in self.findChildren(QWidget):
+            widget.style().unpolish(widget)
+            widget.style().polish(widget)
         self.serial_manager.update_settings(
             baudrate=self.config.baudrate,
             timeout=self.config.timeout,

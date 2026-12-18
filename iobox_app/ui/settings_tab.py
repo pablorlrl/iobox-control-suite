@@ -56,6 +56,7 @@ class SettingsTab(QWidget):
         self.theme_combo = QComboBox()
         self.theme_combo.addItem("Dark Mode", "dark")
         self.theme_combo.addItem("Light Mode", "light")
+        self.theme_combo.addItem("Nord Arctic", "nord")
         self.theme_combo.addItem("System Default", "system")
         idx = self.theme_combo.findData(self.config.theme)
         if idx >= 0:

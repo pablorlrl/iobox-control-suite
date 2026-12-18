@@ -139,7 +139,7 @@ class SchedulerTab(QWidget):
         self.sync_now_btn.clicked.connect(self.force_sync_now)
 
         self.clock_label = QLabel("")
-        self.clock_label.setStyleSheet("font-weight: 600; color: #8b95a8;")
+        self.clock_label.setProperty("muted", True)
 
         action_row.addWidget(self.save_rule_btn)
         action_row.addWidget(self.cancel_edit_btn)
