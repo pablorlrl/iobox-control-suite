@@ -5,7 +5,7 @@ a = Analysis(
     ['iobox.py'],
     pathex=[],
     binaries=[],
-    datas=[],
+    datas=[('res/icon.png', 'res')],
     hiddenimports=[],
     hookspath=[],
     hooksconfig={},

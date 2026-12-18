@@ -5,3 +5,6 @@ __pycache__/
 # Build artifacts
 build/
 dist/
+
+# Local runtime config
+iobox_config.json
